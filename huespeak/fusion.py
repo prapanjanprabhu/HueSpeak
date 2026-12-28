@@ -1,45 +1,24 @@
 """Combine what the pixels measure with what the recogniser thinks.
 
-Pixels are precise about hue but cannot know the light: a white shirt in a dim
-room measures as grey. The recogniser has learned what white shirts look like in
-dim rooms, but is vague. So pixels propose the colours, and the recogniser may
-reorder them or cross only the borders where light really does fool a camera.
+A white shirt in a dim room measures as grey, and no amount of colour maths can
+tell the two apart. The recogniser has seen many white shirts in dim rooms, so it
+decides the colour family. It is vague beyond that, so the pixels decide the
+shade ("navy", not just "blue"), the other colours and how much of each there is.
+On photos taken by blind people this beat either source used alone or a fusion
+led by the pixels; the figures are in the project documentation.
 """
 
 import math
 from dataclasses import replace
 
-from .colour.naming import LEXICON, NamedColour
+import numpy as np
 
-# How much the recogniser's opinion counts. Set on the development photos.
-TRUST = 0.6
+from .colour.naming import NamedColour, nearest_in_family
 
-# measured family -> {believable true family: word to say}
-BORDERS = {
-    "grey": {"white": "white", "black": "black", "blue": "blue", "brown": "brown"},
-    "white": {"grey": "light grey", "yellow": "light yellow", "pink": "light pink"},
-    "black": {"grey": "dark grey", "blue": "navy blue", "brown": "dark brown"},
-    "brown": {"white": "cream", "grey": "grey", "black": "black", "red": "maroon", "orange": "orange"},
-    "blue": {"black": "black", "grey": "grey", "purple": "purple", "green": "teal", "white": "white"},
-    "purple": {"blue": "blue", "pink": "pink", "grey": "grey", "red": "maroon"},
-    "pink": {"purple": "purple", "red": "red", "white": "white"},
-    "red": {"pink": "pink", "brown": "brown", "orange": "orange"},
-    "orange": {"red": "red", "yellow": "yellow", "brown": "brown"},
-    "yellow": {"orange": "orange", "white": "cream", "green": "green", "brown": "brown"},
-    "green": {"blue": "blue", "grey": "grey", "yellow": "yellow", "white": "white", "black": "black"},
-}
-# Weight given to a border colour that was not measured directly.
-_BORDER_SHARE = 0.12
-
-
-def _crossing_allowed(swatch, family):
-    """Lightness limits stop absurd corrections such as mid grey becoming black."""
-    lightness = float(swatch.lab[0])
-    if family == "white":
-        return lightness > 0.55
-    if family == "black":
-        return lightness < 0.42
-    return True
+_OPINION_WEIGHT = 2.0
+_SHARE_FLOOR = 0.15  # how freely a family can win without being measured
+_MAX_SHADE_SHIFT = 0.42  # OKLab distance beyond which a correction is absurd
+_CLOSE_CALL = 0.9  # score gap under which we admit to a second possibility
 
 
 def fuse(palette, opinion):
@@ -47,25 +26,36 @@ def fuse(palette, opinion):
     measured = {}
     for swatch in palette:
         measured[swatch.colour.family] = measured.get(swatch.colour.family, 0) + swatch.share
+    scores = {
+        family: math.log(measured.get(family, 0) + _SHARE_FLOOR) + _OPINION_WEIGHT * math.log(p + 0.01)
+        for family, p in opinion.items()
+    }
     top = palette[0]
-    candidates = dict(measured)
-    for family in BORDERS[top.colour.family]:
-        if _crossing_allowed(top, family):
-            candidates[family] = candidates.get(family, 0) + _BORDER_SHARE * top.share
+    for family in sorted(scores, key=scores.get, reverse=True):
+        index = next((i for i, s in enumerate(palette) if s.colour.family == family and s.share >= 0.15), None)
+        if index is not None:
+            leader = palette[index]
+            rest = palette[:index] + palette[index + 1 :]
+            break
+        word, distance = nearest_in_family(top.lab, family)
+        if distance < _MAX_SHADE_SHIFT:
+            leader = replace(top, colour=NamedColour(word, family))
+            rest = [s for s in palette[1:] if s.colour.family != family]
+            break
 
-    def score(family):
-        return math.log(candidates[family] + 0.01) + TRUST * math.log(opinion.get(family, 0) + 0.01)
+    best = scores[leader.colour.family]
+    rivals = [f for f in scores if f != leader.colour.family and best - scores[f] < _CLOSE_CALL]
+    doubt = None
+    if rivals:
+        rival = max(rivals, key=scores.get)
+        doubt, distance = nearest_in_family(leader.lab, rival)
+        if distance >= _MAX_SHADE_SHIFT:
+            doubt = None
+    leader = replace(leader, colour=replace(leader.colour, alternative=doubt))
+    return [leader] + rest
 
-    winner = max(candidates, key=score)
-    if winner == top.colour.family:
-        return palette
-    for i, swatch in enumerate(palette):
-        # Really present, and not a mere trace: bring it to the front.
-        if swatch.colour.family == winner and swatch.share >= 0.25:
-            return [swatch] + palette[:i] + palette[i + 1 :]
-    if winner not in BORDERS[top.colour.family] or not _crossing_allowed(top, winner):
-        return palette
-    word = BORDERS[top.colour.family][winner]
-    corrected = replace(top, colour=NamedColour(word, LEXICON[word][0], top.colour.name))
-    rest = [s for s in palette[1:] if s.colour.name != word]
-    return [corrected] + rest
+
+def needs_opinion(palette):
+    """Vivid colours survive bad light; pale, dark and dull ones do not."""
+    lab = palette[0].lab
+    return float(np.hypot(lab[1], lab[2])) < 0.10

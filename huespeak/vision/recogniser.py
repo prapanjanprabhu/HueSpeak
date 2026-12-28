@@ -14,6 +14,10 @@ def _softmax(x):
     return e / e.sum()
 
 
+def _unit(x):
+    return x / np.linalg.norm(x)
+
+
 @dataclass(frozen=True)
 class Recognition:
     noun: str
@@ -22,6 +26,7 @@ class Recognition:
     kind_score: float  # total for the kind: "some garment" is easier than "a kurta"
     kinds: dict
     vector: np.ndarray
+    colour_vector: np.ndarray  # leans on the whole photo, which judges light better
 
 
 class Recogniser:
@@ -32,10 +37,9 @@ class Recogniser:
 
     def recognise(self, whole, crop=None):
         """Blend the whole photo (context) with the subject crop (detail)."""
-        vector = self.encoder.encode(whole)
-        if crop is not None:
-            vector = vector + 1.5 * self.encoder.encode(crop)
-            vector /= np.linalg.norm(vector)
+        photo = self.encoder.encode(whole)
+        detail = photo if crop is None else self.encoder.encode(crop)
+        vector = _unit(photo + 1.5 * detail)
         scores = _softmax(_SCALE * self.bank["object_vectors"] @ vector)
         kinds = {}
         for kind, score in zip(self.bank["object_kinds"], scores):
@@ -44,7 +48,8 @@ class Recogniser:
         in_kind = np.where(self.bank["object_kinds"] == kind, scores, 0)
         best = int(in_kind.argmax())
         return Recognition(
-            str(self.bank["object_nouns"][best]), kind, float(scores[best]), kinds[kind], kinds, vector
+            str(self.bank["object_nouns"][best]), kind, float(scores[best]), kinds[kind], kinds, vector,
+            _unit(photo + 0.5 * detail),
         )
 
     def pattern(self, vector):

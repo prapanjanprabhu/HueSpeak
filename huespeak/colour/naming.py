@@ -85,3 +85,11 @@ def name_colour(lab):
     rival = int(rivals.argmin())
     close = rivals[rival] < distance[best] * _AMBIGUOUS_RATIO + 0.004
     return NamedColour(_names[best], family, _names[rival] if close else None)
+
+
+def nearest_in_family(lab, family):
+    """The word for this shade if we already know its family, and how far off it is."""
+    distance = np.linalg.norm((_REFS - np.asarray(lab, np.float32)) * _WEIGHTS, axis=1)
+    distance[_FAMILY != family] = np.inf
+    best = int(distance.argmin())
+    return _names[best], float(distance[best])

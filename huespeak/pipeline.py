@@ -7,7 +7,7 @@ from PIL import Image
 from . import respond
 from .colour.palette import extract_palette
 from .colour.space import chroma, hue_degrees, srgb_to_oklab
-from .fusion import fuse
+from .fusion import fuse, needs_opinion
 from .quality import DIM, TOO_BRIGHT, TOO_DARK, assess
 from .vision.garments import GarmentFinder
 from .vision.recogniser import Recogniser
@@ -57,7 +57,7 @@ class ColourAssistant:
             garments, body = self.garments.find(image)
             worn = body > 0.03
             if worn and person > PERSON_CONFIDENCE and garments:
-                return self._outfit(pixels, garments, seen)
+                return self._outfit(image, pixels, garments)
             if garments and worn:
                 # Held up or half worn: keep the cloth, drop hands and arms.
                 mask = max(garments, key=lambda g: (g.mask & subject.mask).sum()).mask
@@ -68,7 +68,7 @@ class ColourAssistant:
 
         if mask.sum() < 200:
             mask = subject.mask
-        opinion = self.recogniser.colour_opinion(seen.vector)
+        opinion = self.recogniser.colour_opinion(seen.colour_vector)
         palette = fuse(extract_palette(srgb_to_oklab(pixels[mask])), opinion)
 
         if cloth > CLOTH_CONFIDENCE:
@@ -78,13 +78,13 @@ class ColourAssistant:
         noun = seen.noun if seen.noun_score >= NOUN_CONFIDENCE else None
         return respond.item(palette, noun)
 
-    def _outfit(self, pixels, garments, seen):
-        opinion = self.recogniser.colour_opinion(seen.vector)
+    def _outfit(self, image, pixels, garments):
         parts = []
         for garment in garments[:4]:
             palette = extract_palette(srgb_to_oklab(pixels[garment.mask]))
-            if len(garments) == 1:  # The opinion covers the whole photo, so use it only for one garment.
-                palette = fuse(palette, opinion)
+            if garment.share > 0.06 and needs_opinion(palette):
+                close_up = self.recogniser.encoder.encode(image.crop(mask_box(garment.mask)))
+                palette = fuse(palette, self.recogniser.colour_opinion(close_up))
             name = "shoes" if garment.name == "shoe" else garment.name
             parts.append((name, respond.short_colours(palette)))
         return respond.outfit(parts)
@@ -104,6 +104,11 @@ class ColourAssistant:
 def box_slice(box):
     left, top, right, bottom = box
     return slice(top, bottom), slice(left, right)
+
+
+def mask_box(mask):
+    ys, xs = np.nonzero(mask)
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
 
 
 def split_pair(mask):
