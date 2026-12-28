@@ -41,6 +41,14 @@ def main(argv=None):
         print(f"No photos found in {args.images}", file=sys.stderr)
         return 2
 
+    # Fail now, not after the photos are processed, if the CSV cannot be written.
+    try:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.open("a").close()
+    except OSError as error:
+        print(f"Cannot write {args.output}: {error.strerror}. Is it open in Excel?", file=sys.stderr)
+        return 2
+
     from .pipeline import ColourAssistant
 
     started = time.perf_counter()
@@ -48,7 +56,6 @@ def main(argv=None):
     assistant.warm_up()
     print(f"Models loaded in {time.perf_counter() - started:.1f} s (once, not counted per photo)")
 
-    args.output.parent.mkdir(parents=True, exist_ok=True)
     total = 0.0
     # utf-8-sig so that Excel shows any non-English file names correctly.
     with open(args.output, "w", newline="", encoding="utf-8-sig") as file:

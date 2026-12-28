@@ -115,6 +115,12 @@ def test_folder_to_csv_offline(tmp_path, monkeypatch):
     assert all(float(r["time_taken_seconds"]) >= 0 for r in rows)
 
 
+def test_unwritable_output_fails_clearly(tmp_path, capsys):
+    Image.new("RGB", (30, 20)).save(tmp_path / "a.jpg")
+    assert main([str(tmp_path), str(tmp_path)]) == 2  # the output is a folder
+    assert "Cannot write" in capsys.readouterr().err
+
+
 def test_missing_and_empty_folders_fail_clearly(tmp_path, capsys):
     assert main([str(tmp_path / "nope")]) == 2
     assert main([str(tmp_path)]) == 2
