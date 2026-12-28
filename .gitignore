@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+/results.csv
+.DS_Store
+Thumbs.db
+.vscode/
