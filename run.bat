@@ -15,5 +15,12 @@ if not exist "%ROOT%.venv\ready" (
 )
 set "PYTHONPATH=%ROOT%"
 set "PYTHONUTF8=1"
-"%PY%" -m huespeak %*
+rem A quoted folder ending in a backslash would swallow the next argument.
+set "PHOTOS=%~1"
+if "%PHOTOS:~-1%"=="\" set "PHOTOS=%PHOTOS%."
+if "%~2"=="" (
+  "%PY%" -m huespeak "%PHOTOS%"
+) else (
+  "%PY%" -m huespeak "%PHOTOS%" "%~2"
+)
 exit /b %errorlevel%
