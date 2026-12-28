@@ -83,6 +83,9 @@ def item(palette, noun):
     if noun is None:
         if len(palette) == 1 or palette[1].share < 0.10:
             return capitalise(f"{palette[0].colour.name}{doubt}.")
+        if doubt and " with some " in phrase:
+            # The doubt is about the main colour, so it must be spoken next to it.
+            return capitalise(phrase.replace(" with some ", f"{doubt}, with some ") + ".")
         return capitalise(f"{phrase}{'' if ' and ' in phrase else doubt}.")
     if " with some " in phrase:
         main, rest = phrase.removeprefix("mostly ").split(" with some ")
@@ -93,6 +96,9 @@ def item(palette, noun):
 def outfit(parts):
     """parts: [(garment name, colour phrase)] from head to toe."""
     phrases = [f"{colour} {name}" for name, colour in parts]
+    if len(phrases) > 1 and any(" and " in colour for _, colour in parts):
+        # Pause before the last garment, or its colours run into the one before.
+        return capitalise(f"{', '.join(phrases[:-1])}, and {phrases[-1]}.")
     return capitalise(join(phrases) + ".")
 
 

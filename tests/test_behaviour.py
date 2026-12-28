@@ -9,6 +9,8 @@ from PIL import Image, ImageDraw
 
 from huespeak import respond
 from huespeak.cli import UNREADABLE, main
+from huespeak.colour.naming import LEXICON, NamedColour
+from huespeak.colour.palette import Swatch
 from huespeak.image_io import load_image
 from huespeak.pipeline import ColourAssistant, lit_lamp, split_pair
 
@@ -57,6 +59,22 @@ def test_unlit_traffic_light_is_reported_as_unknown():
 def test_traffic_answer_always_warns():
     for lamp in ("red", "yellow", "green"):
         assert "Please check another way" in respond.traffic_light(lamp)
+
+
+def swatch(name, share, alternative=None):
+    return Swatch(np.zeros(3), share, NamedColour(name, LEXICON[name][0], alternative))
+
+
+def test_doubt_is_spoken_next_to_the_colour_it_is_about():
+    palette = [swatch("black", 0.8, "teal"), swatch("dark blue", 0.2)]
+    assert respond.item(palette, None) == "Mostly black, or possibly teal, with some dark blue."
+
+
+def test_outfit_separates_garments_with_two_colours():
+    assert respond.outfit([("top", "blue and white"), ("skirt", "red and black")]) == (
+        "Blue and white top, and red and black skirt."
+    )
+    assert respond.outfit([("top", "black"), ("trousers", "blue")]) == "Black top and blue trousers."
 
 
 def test_pair_is_split_at_the_gap():

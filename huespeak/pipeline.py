@@ -75,7 +75,8 @@ class ColourAssistant:
             return self._cloth(pixels, mask, palette, seen, worn)
         if seen.kind == "scene" and seen.kind_score > 0.6:
             return respond.scene(scene_regions(pixels), seen.noun)
-        sure = seen.noun_score >= NOUN_CONFIDENCE and seen.kind != "person" and seen.noun != "surface"
+        # A likely hand is not what was asked about: never announce "white hand".
+        sure = seen.noun_score >= NOUN_CONFIDENCE and seen.kind not in ("person", "hand") and seen.noun != "surface"
         noun = seen.noun if sure else None
         return respond.item(palette, noun)
 
