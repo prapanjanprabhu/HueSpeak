@@ -17,7 +17,8 @@ from .colour.naming import NamedColour, nearest_in_family
 
 _OPINION_WEIGHT = 2.0
 _SHARE_FLOOR = 0.15  # how freely a family can win without being measured
-_MAX_SHADE_SHIFT = 0.42  # OKLab distance beyond which a correction is absurd
+_MAX_SHADE_SHIFT = 0.25  # OKLab distance beyond which a correction is absurd
+_PRESENT = 0.05  # a measured colour this common is used as it is
 _CLOSE_CALL = 0.9  # score gap under which we admit to a second possibility
 
 
@@ -32,7 +33,7 @@ def fuse(palette, opinion):
     }
     top = palette[0]
     for family in sorted(scores, key=scores.get, reverse=True):
-        index = next((i for i, s in enumerate(palette) if s.colour.family == family and s.share >= 0.15), None)
+        index = next((i for i, s in enumerate(palette) if s.colour.family == family and s.share >= _PRESENT), None)
         if index is not None:
             leader = palette[index]
             rest = palette[:index] + palette[index + 1 :]

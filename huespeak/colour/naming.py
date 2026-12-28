@@ -30,7 +30,7 @@ LEXICON = {
     "orange": ("orange", ["ff7f11", "f28c28", "e8681a", "ff9a33", "e07b30", "f26a1b"]),
     "dark orange": ("orange", ["c4570c", "b9531a", "c2632a"]),
     "peach": ("orange", ["ffcba4", "f8b88b", "f2c1a0"]),
-    "yellow": ("yellow", ["ffe600", "f7d417", "ffee55", "e8cb2c", "fff27a", "f5c518"]),
+    "yellow": ("yellow", ["d6cc1e", "c8bd20", "bfb51f", "ffe600", "f7d417", "ffee55", "e8cb2c", "fff27a", "f5c518"]),
     "mustard yellow": ("yellow", ["c99a1b", "b98b1a", "d1a53a"]),
     "light yellow": ("yellow", ["fff6a8", "f6eb9e"]),
     "olive green": ("green", ["6b6b23", "5a5c2a", "7a7a38", "4d5026"]),

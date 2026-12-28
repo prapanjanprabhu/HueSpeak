@@ -61,7 +61,7 @@ class ColourAssistant:
             if garments and worn:
                 # Held up or half worn: keep the cloth, drop hands and arms.
                 mask = max(garments, key=lambda g: (g.mask & subject.mask).sum()).mask
-            if seen.kind == "person" and not garments:
+            if seen.kind == "person" and worn and not garments:
                 return respond.NO_CLOTHES
         if seen.kind == "hand" and seen.kind_score > 0.6:
             return respond.HAND
@@ -75,7 +75,8 @@ class ColourAssistant:
             return self._cloth(pixels, mask, palette, seen, worn)
         if seen.kind == "scene" and seen.kind_score > 0.6:
             return respond.scene(scene_regions(pixels), seen.noun)
-        noun = seen.noun if seen.noun_score >= NOUN_CONFIDENCE else None
+        sure = seen.noun_score >= NOUN_CONFIDENCE and seen.kind != "person" and seen.noun != "surface"
+        noun = seen.noun if sure else None
         return respond.item(palette, noun)
 
     def _outfit(self, image, pixels, garments):
