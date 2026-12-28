@@ -60,7 +60,7 @@ class ImageEncoder(OnnxModel):
     """MobileCLIP-S0 image tower: a picture as one unit vector."""
 
     def __init__(self):
-        super().__init__("mobileclip_s0_vision_int8.onnx")
+        super().__init__("mobileclip_s0_vision.onnx")
 
     def encode(self, image):
         vector = self.run(_to_tensor(image, 256, False))[0]
@@ -76,7 +76,7 @@ class GarmentModel(OnnxModel):
     ]
 
     def __init__(self):
-        super().__init__("segformer_b0_clothes_int8.onnx")
+        super().__init__("segformer_b0_clothes.onnx")
 
     def predict(self, image):
         """Return a small map of label indices (a quarter of the input size)."""
