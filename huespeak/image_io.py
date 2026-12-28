@@ -17,8 +17,9 @@ WORKING_SIZE = 640  # longest side; enough for colour, and 20 times cheaper than
 
 
 def list_images(folder):
-    files = (p for p in Path(folder).iterdir() if p.is_file() and p.suffix.lower() in EXTENSIONS)
-    return sorted(files, key=lambda p: p.name.lower())
+    """Every photo in the folder and its subfolders, in a stable order."""
+    files = (p for p in Path(folder).rglob("*") if p.is_file() and p.suffix.lower() in EXTENSIONS)
+    return sorted(files, key=lambda p: str(p).lower())
 
 
 def load_image(path):
