@@ -1,4 +1,4 @@
 -r requirements.txt
 pytest>=8
 psutil>=5.9
-tokenizers>=0.19
+tokenizers>=1.0
