@@ -36,7 +36,7 @@ LEXICON = {
     "olive green": ("green", ["6b6b23", "5a5c2a", "7a7a38", "4d5026"]),
     "green": ("green", ["2e8b3d", "1f9d3a", "3c9a4a", "4caf50", "4a8a52", "2f7d4f", "5a9a3a"]),
     "light green": ("green", ["90d58c", "a8dba0", "b5dfa9", "9ccc65", "a9c9a0"]),
-    "dark green": ("green", ["12401f", "1b4d2b", "0f3322", "2c4a33", "2a4420"]),
+    "dark green": ("green", ["3f6b2f", "3c5e2e", "44602f", "12401f", "1b4d2b", "0f3322", "2c4a33", "2a4420"]),
     "lime green": ("green", ["a4d422", "8ed119", "b8e03a", "78d63c"]),
     "teal": ("blue", ["0f7c7c", "1a8a8a", "0b6067", "2f7f80", "14535a"]),
     "turquoise": ("blue", ["30c9c0", "40d6cf", "5fcfc8", "2ab5b5"]),
